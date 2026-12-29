@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const SKILL = fileURLToPath(new URL("../../../SKILL.md", import.meta.url));
 const README = fileURLToPath(new URL("../../../../../README.md", import.meta.url));
 
-const INSTALL = "```bash\nnpx skills add ParthJadhav/app-store-screenshots\n```";
+const INSTALL = "```bash\nnpx skills add bertugyilmaz/app-store-screenshots\n```";
 
 /** The first text block under "## Usage", fences included. */
 function usagePrompt(readme: string) {
@@ -33,5 +33,11 @@ describe.skipIf(!existsSync(SKILL) || !existsSync(README))("README quick start",
     }
     const order = Object.entries(landmarks).sort(([, a], [, b]) => a - b).map(([name]) => name);
     expect(order).toEqual(Object.keys(landmarks));
+  });
+
+  it("installs from this fork, not the upstream repository", () => {
+    const readme = readFileSync(README, "utf8");
+    expect(readme).not.toMatch(/skills add ParthJadhav\/app-store-screenshots|github\.com\/ParthJadhav\/app-store-screenshots\b/);
+    expect(readme).toContain("git clone https://github.com/bertugyilmaz/app-store-screenshots ~/app-store-screenshots");
   });
 });

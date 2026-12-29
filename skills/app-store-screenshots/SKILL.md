@@ -26,8 +26,8 @@ Scaffold a pre-built Next.js + ShadCN editor that lets the user design and expor
 - Guided in-place migration for older projects created by this skill; passive and explicit migrations keep legacy decks isolated until the user intentionally opts into connected canvas
 
 Supported devices out of the box:
-- **iPhone** (portrait) — Apple App Store
-- **iPad** (portrait) — Apple App Store
+- **iPhone** (portrait, and landscape for games/video as its own deck) — Apple App Store; see "Landscape iPhone and iPad" under Step 5
+- **iPad** (portrait, and landscape as its own deck) — Apple App Store
 - **iPhone Duo** outer and inner displays, each in portrait and landscape (four decks) — Apple App Store; see "iPhone Duo" under Step 5
 - **App Store creative assets**: universal 5244×2950, product page header 3840×1646, search results 3:2 — Apple App Store; see "App Store creative assets" under Step 5
 - **Apple Vision Pro** (3840×2160) — visionOS capture without a bezel
@@ -225,7 +225,7 @@ const { isDeepStrictEqual } = require("util");
 
 const PROJECT_FILE = "app-store-screenshots.json";
 const DEFAULT_LOCALE = "en";
-const DEVICE_KEYS = ["iphone", "ipad", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "watchos", "carplay", "mac", "android", "android-7", "android-10", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
+const DEVICE_KEYS = ["iphone", "iphone-landscape", "ipad", "ipad-landscape", "duo-outer", "duo-outer-landscape", "duo-inner", "duo-inner-landscape", "tvos", "visionos", "watchos", "carplay", "mac", "android", "android-7", "android-10", "feature-graphic", "creative-universal", "creative-header", "creative-search"];
 const LAYOUTS = ["hero", "device-bottom", "device-top", "two-devices", "no-device", "split-landscape", "feature-graphic"];
 
 function readJson(file) {
@@ -480,7 +480,7 @@ Ask the user these. Do not proceed until you have answers:
 ### Optional
 
 6. **Target stores** — Apple App Store, Mac App Store, Google Play, or a mix? Determines which platform decks to seed.
-7. **iPad / Mac / Android tablet screenshots** — If yes, what sizes and orientations?
+7. **iPad / Mac / Android tablet screenshots** — If yes, what sizes and orientations? Does the iPhone or iPad app run in landscape (games, video, drawing)? Then seed `iphone-landscape` / `ipad-landscape` decks with landscape captures (see "Landscape iPhone and iPad" under Step 5).
 8. **Vision Pro / Apple TV / Apple Watch / CarPlay** — Does the app have a visionOS, tvOS or watchOS app, or CarPlay support? Each gets its own deck.
 9. **iPhone Duo** — Does the app support iPhone Duo? If so, read `iphone-duo.md` before planning. Ask: what does the app do differently on the inner display (two panes, sidebar, wider grid)? Which displays and orientations have their own layout? Do they have simulator captures from each display at the exact sizes? Apple's bezels for iPhone, iPad, Watch, TV, Mac and iPhone Duo ship with the template (see Step 5); ask only whether they want a different finish.
 10. **App Store creative assets** — Do they want a product page header / search results asset? Default to one universal 5244×2950 asset; offer separate header and search assets only if they need different compositions. Ask for a short brand line for each; don't reuse a screenshot headline.
@@ -544,7 +544,9 @@ public/
 └── screenshots/
     ├── apple/
     │   ├── iphone/{locale}/01.png … N.png
+    │   ├── iphone-landscape/{locale}/01.png … N.png  # landscape iPhone captures (games, video)
     │   ├── ipad/{locale}/01.png   … N.png
+    │   ├── ipad-landscape/{locale}/01.png … N.png    # landscape iPad captures
     │   ├── duo-outer/{portrait|landscape}/{locale}/01.png … N.png  # iPhone Duo outer display
     │   ├── duo-inner/{portrait|landscape}/{locale}/01.png … N.png  # iPhone Duo inner display
     │   ├── tvos/{locale}/01.png   … N.png   # Apple TV, 16:9
@@ -566,7 +568,7 @@ If the user provided headlines, edit `app-store-screenshots.json` to set:
 - `themeId` (one of `"clean-light" | "dark-bold" | "warm-editorial" | "ocean-fresh" | "bloom-roast"`, a named style slug such as `"swiss-grid-bold"` when the user picked that style, or add a matching entry to `THEMES` in `src/lib/constants.ts`). Themes may set `accentAlt` for the label color on inverted slides.
 - `appIcon` — public path of the app icon (e.g. `"/app-icon.png"` after copying it to `public/app-icon.png`). The Play Store feature graphic shows it; blank uses the app's initial. The icon can also be picked in the feature-graphic inspector.
 - `connectedCanvas` (`true` for new connected decks; migrated legacy decks should stay `false` until the user opts in)
-- `slidesByDevice`: starter slides per device with the user's `label` + `headline` + screenshot paths. Its keys are `iphone`, `ipad`, `duo-outer`, `duo-outer-landscape`, `duo-inner`, `duo-inner-landscape`, `tvos`, `visionos`, `watchos`, `carplay`, `mac`, `android`, `android-7`, `android-10`, `feature-graphic`, `creative-universal`, `creative-header` and `creative-search`. The editor shows its own starter deck for a key the file lacks, and saves that deck only once it is edited or open.
+- `slidesByDevice`: starter slides per device with the user's `label` + `headline` + screenshot paths. Its keys are `iphone`, `iphone-landscape`, `ipad`, `ipad-landscape`, `duo-outer`, `duo-outer-landscape`, `duo-inner`, `duo-inner-landscape`, `tvos`, `visionos`, `watchos`, `carplay`, `mac`, `android`, `android-7`, `android-10`, `feature-graphic`, `creative-universal`, `creative-header` and `creative-search`. The editor shows its own starter deck for a key the file lacks, and saves that deck only once it is edited or open.
 - Optional `scene` for the whole project: `{ backdrop: "gradient"|"solid"|"aurora"|"spotlight"|"grid"|"dots"|"lines", span: boolean, decoration: "blobs"|"rings"|"sparkles"|"none", shadow: 0–100, glow: 0–100, tilt: -30–30, headlineWeight: 300–900, headlineCase: "as-typed"|"upper", captionAlign: "auto"|"left"|"center" }`. Omit it for the classic gradient + blobs look. Pick values that match the chosen style (e.g. `spotlight` + glow for dark pro styles, `lines` + left-aligned serif for editorial); the user can refine it in the editor's **Scene** popover or compare whole looks in **Style Lab**.
 - Built-in layers that still follow the layout may have a per-slide `layoutZ` map from `caption`, `device`, `deviceSecondary` or `callout` to a numeric stacking order. A saved transform's `zIndex` takes precedence.
 - Optional per-slide `callout: { focusX: 0–1, focusY: 0–1, zoom: 1.5–5, shape: "circle"|"rounded" }` to magnify one detail of the primary screenshot. It sits over the device's upper right unless `transforms.callout` places it.
@@ -783,6 +785,20 @@ If exports come out blank or with black screen rectangles:
 - Verify source screenshots are RGB (not RGBA). The template flattens via `objectFit: cover`, but truly transparent sources can still produce black regions.
 - Confirm the referenced screenshot paths exist under `public/`; export retries paths that were previously missing before it starts rendering.
 
+### Landscape iPhone and iPad
+
+Every iPhone and iPad slot in App Store Connect accepts landscape screenshots, which is what games, video and drawing apps usually ship.
+
+| Deck | Accepted landscape sizes | Canvas | Export folder |
+|---|---|---|---|
+| `iphone-landscape` | 2868×1320, 2778×1284, 2622×1206, 2436×1125 | 2868×1320 | `ios/iphone-landscape/<WxH>/` |
+| `ipad-landscape` | 2752×2064, 2732×2048 | 2752×2064 | `ios/ipad-landscape/<WxH>/` |
+
+- **Each orientation is its own deck.** Pick **iPhone** or **iPad** and set **Orientation** to **Landscape**; that opens the landscape deck rather than re-laying out the portrait one, so both compositions survive. Seed `iphone-landscape` / `ipad-landscape` in `app-store-screenshots.json` only when the app really has landscape screens, with landscape captures (e.g. 2868×1320 from the 6.9" simulator turned sideways).
+- **The capture stays upright; the frame turns.** The device is drawn in Apple's bezel turned on its side (or `public/frames/iphone-landscape.png` / `ipad-landscape.png` if added), and the copy stays horizontal above, below or beside it. Never rotate a capture or caption by hand to fake landscape.
+- **Contained placements.** The device never bleeds off the canvas and default placements keep it clear of a two-line caption. Prefer `hero`, `split-landscape` and `device-top`; keep headlines short so they fit on one or two lines in every locale.
+- A portrait capture on a landscape deck is letterboxed (never cropped or stretched), and the inspector and export warning flag it.
+
 ### Apple TV, Apple Watch and CarPlay
 
 Every Apple TV and Apple Watch size below was read from App Store Connect's own metadata (`asc screenshots sizes --all`). Re-derive it the same way if Apple changes the slots.
@@ -909,7 +925,7 @@ Every Apple TV and Apple Watch size below was read from App Store Connect's own 
 
 ## Project Migration
 
-The current editor saves `schemaVersion: 3` (v3 adds the iPhone Duo and creative decks). The migration recipe above still writes `schemaVersion: 2`, which the editor accepts and upgrades to v3 on its next save, adding the new decks without touching existing ones. Existing projects made by earlier versions of this skill usually have no `schemaVersion` and may still store string `label` / `headline` values. Do not hand-edit those projects unless the JSON is invalid. On load, `src/lib/storage.ts` (through `src/lib/project-schema.ts`):
+The current editor saves `schemaVersion: 4` (v3 adds the iPhone Duo and creative decks, v4 the landscape iPhone and iPad decks). The migration recipe above still writes `schemaVersion: 2`, which the editor accepts and upgrades to v4 on its next save, adding the new decks without touching existing ones. Existing projects made by earlier versions of this skill usually have no `schemaVersion` and may still store string `label` / `headline` values. Do not hand-edit those projects unless the JSON is invalid. On load, `src/lib/storage.ts` (through `src/lib/project-schema.ts`):
 
 1. Converts legacy string copy to localized `{ "en": "..." }` objects.
 2. Sanitizes existing element transforms.

@@ -1,5 +1,5 @@
-import { ALL_DEVICES, duoCompanion, isDuoDevice } from "./devices";
-import { captureFits, duoGeometry, frameAssetPaths } from "./frame-assets";
+import { ALL_DEVICES, duoCompanion, isDuoDevice, isTurnedDevice, type TurnedDevice } from "./devices";
+import { captureFits, duoGeometry, frameAssetPaths, turnedGeometry } from "./frame-assets";
 import { imgSize } from "./image-cache";
 import { elementRects, isFeatureGraphic } from "./layouts";
 import { resolveScreenshot } from "./locale";
@@ -80,6 +80,10 @@ export function screenshotIssues(state: ProjectState, only?: number[]) {
     locales.every((locale) =>
       captureFits(imgSize(resolveScreenshot(raw, locale)), duoGeometry(display).screenAspect, display),
     );
+  const fitsScreen = (raw: string | undefined, display: TurnedDevice) =>
+    !raw || locales.every((locale) =>
+      captureFits(imgSize(resolveScreenshot(raw, locale)), turnedGeometry(display).screenAspect, display),
+    );
   const drawn = slides.map((slide) => ({ slide, ...drawnDevices(state, slide, device) }));
   return {
     missing: drawn.filter(({ slide, front, back }) =>
@@ -92,6 +96,11 @@ export function screenshotIssues(state: ProjectState, only?: number[]) {
       ? drawn.filter(({ slide, front, back }) =>
           (front && !fitsDisplay(slide.screenshot, device)) || (back && !fitsDisplay(slide.screenshotSecondary, duoCompanion(device))),
         ).length
-      : 0,
+      : isTurnedDevice(device)
+        // A portrait capture on a landscape iPhone or iPad is letterboxed too.
+        ? drawn.filter(({ slide, front, back }) =>
+            (front && !fitsScreen(slide.screenshot, device)) || (back && !fitsScreen(slide.screenshotSecondary, device)),
+          ).length
+        : 0,
   };
 }

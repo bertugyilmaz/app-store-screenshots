@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { DEVICES, deviceForOrientation, duoCompanion, isCreative, isDuoDevice, orientationOf } from "@/lib/devices";
-import { captureFits, duoGeometry } from "@/lib/frame-assets";
+import { DEVICES, deviceForOrientation, duoCompanion, isCreative, isDuoDevice, isTurnedDevice, orientationOf, type TurnedDevice } from "@/lib/devices";
+import { captureFits, duoGeometry, turnedGeometry } from "@/lib/frame-assets";
 import { elementRects, selectableLayouts, isFeatureGraphic as isBanner, layoutHint, layoutLabel, showsDevice } from "@/lib/layouts";
 import { COPY_IDEA_SLOTS } from "@/lib/copy-ideas";
 import { imgSize } from "@/lib/image-cache";
@@ -277,16 +277,24 @@ export function Inspector({
   );
 }
 
-// iPhone Duo frames show a capture uncropped only when it came from that display.
+// iPhone Duo frames show a capture uncropped only when it came from that display;
+// a landscape iPhone or iPad needs a landscape capture.
 function CaptureNote({ device, src }: { device: Device; src: string }) {
-  if (!isDuoDevice(device)) return null;
+  const turned = isTurnedDevice(device);
+  if (!isDuoDevice(device) && !turned) return null;
   const { w, h } = DEVICES[device].canvas;
-  const fits = !src || captureFits(imgSize(src), duoGeometry(device).screenAspect, device);
+  const geometry = isDuoDevice(device) ? duoGeometry(device) : turnedGeometry(device as TurnedDevice);
+  const fits = !src || captureFits(imgSize(src), geometry.screenAspect, device);
+  const portraitName = DEVICES[deviceForOrientation(device, "portrait")].label;
   return (
     <p className={cn("text-xs leading-relaxed", fits ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400")}>
-      {fits
-        ? `Use a ${w} × ${h} capture from the ${DEVICES[deviceForOrientation(device, "portrait")].label} display${orientationOf(device, "portrait") === "landscape" ? " in landscape" : ""}.`
-        : `This capture isn't ${w} × ${h} (${DEVICES[device].label}), so it is letterboxed, not cropped. Capture on that display.`}
+      {turned
+        ? fits
+          ? `Use a landscape ${portraitName} capture, such as ${w} × ${h}. It is drawn upright in the turned frame.`
+          : `This capture isn't landscape (${w} × ${h} or another ${portraitName} size turned sideways), so it is letterboxed, not cropped or stretched.`
+        : fits
+          ? `Use a ${w} × ${h} capture from the ${portraitName} display${orientationOf(device, "portrait") === "landscape" ? " in landscape" : ""}.`
+          : `This capture isn't ${w} × ${h} (${DEVICES[device].label}), so it is letterboxed, not cropped. Capture on that display.`}
     </p>
   );
 }

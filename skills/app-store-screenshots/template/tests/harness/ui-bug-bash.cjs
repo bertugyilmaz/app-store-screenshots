@@ -886,8 +886,8 @@ const fixture = (extra = {}) => ({
             },
           }),
         );
-        // Duo landscape is its own deck: the Orientation menu opens it, so the saved device changes with it.
-        for (const orientation of ['android-7', 'android-10', 'duo-outer', 'duo-inner'].includes(device)
+        // Duo, iPhone and iPad landscape are their own decks: the Orientation menu opens them, so the saved device changes with it.
+        for (const orientation of ['iphone', 'ipad', 'android-7', 'android-10', 'duo-outer', 'duo-inner'].includes(device)
           ? ['portrait', 'landscape']
           : ['portrait']) {
           if (orientation === 'landscape') {
@@ -916,11 +916,11 @@ const fixture = (extra = {}) => ({
             await page.getByRole('button', { name: 'Fit active screen', exact: true }).click();
           }
         }
-        const duo = device.startsWith('duo-');
-        const saved = duo ? `${device}-landscape` : device;
+        const paired = device.startsWith('duo-') || device === 'iphone' || device === 'ipad';
+        const saved = paired ? `${device}-landscape` : device;
         assert.equal(latest().device, saved);
         assert.ok(latest().slidesByDevice[saved][0].headline.en.includes(device));
-        if (duo) assert.ok(latest().slidesByDevice[device][0].headline.en.includes(`${device} portrait`));
+        if (paired) assert.ok(latest().slidesByDevice[device][0].headline.en.includes(`${device} portrait`));
         await page.close();
       });
     }

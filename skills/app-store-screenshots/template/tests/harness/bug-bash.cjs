@@ -659,7 +659,9 @@ const fixture = (extra = {}) => ({
     const JSZip = require('jszip');
     const devices = [
       'iphone',
+      'iphone-landscape',
       'ipad',
+      'ipad-landscape',
       'duo-outer',
       'duo-outer-landscape',
       'duo-inner',
@@ -708,7 +710,9 @@ const fixture = (extra = {}) => ({
         const pngs = Object.values(zip.files).filter((f) => f.name.endsWith('.png'));
         const expected = {
           iphone: 4,
+          'iphone-landscape': 4,
           ipad: 2,
+          'ipad-landscape': 2,
           'duo-outer': 1,
           'duo-outer-landscape': 1,
           'duo-inner': 1,

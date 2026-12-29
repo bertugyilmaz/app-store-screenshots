@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { type DuoDevice } from "@/lib/devices";
+import { type DuoDevice, type TurnedDevice } from "@/lib/devices";
 import { FRAME_ASPECT, MAC_TITLE_BAR, MOCKUP_SRC, PHONE_SCREEN, bezelGeometry, captureFits, fillsFromTop } from "@/lib/frame-assets";
 import type { Device, Orientation } from "@/lib/types";
 import { img, imgSize } from "@/lib/image-cache";
@@ -493,8 +493,8 @@ function bezelFrameFor(device: Device): FrameComponent {
 
 const TABLET_FRAMES: Record<Orientation, FrameComponent> = { portrait: AndroidTabletP, landscape: AndroidTabletL };
 
-/** Built-in frame of each device; sizes and aspects come from lib/frame-assets.ts. */
-const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, FrameComponent | Record<Orientation, FrameComponent>> = {
+/** Built-in frame of each device; sizes and aspects come from lib/frame-assets.ts. Landscape iPhone and iPad always draw a turned bezel. */
+const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice | TurnedDevice>, FrameComponent | Record<Orientation, FrameComponent>> = {
   iphone: Phone,
   ipad: IPad,
   visionos: Capture,
@@ -516,7 +516,7 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, FrameComponent | Recor
 export function frameComponent(device: Device, orientation: Orientation): FrameComponent {
   if (device in DUO_FRAMES) return DUO_FRAMES[device as DuoDevice];
   if (bezelGeometry(device)) return bezelFrameFor(device);
-  const frame = BUILT_IN_FRAMES[device as Exclude<Device, DuoDevice>];
+  const frame = BUILT_IN_FRAMES[device as Exclude<Device, DuoDevice | TurnedDevice>];
   return typeof frame === "function" ? frame : frame[orientation];
 }
 

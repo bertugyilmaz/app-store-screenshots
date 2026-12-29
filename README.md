@@ -7,7 +7,7 @@ See samples and install steps on the [App Store Screenshots page](https://www.pa
 This is a skill for Claude Code, Codex, Cursor and other coding agents. Install it:
 
 ```bash
-npx skills add ParthJadhav/app-store-screenshots
+npx skills add bertugyilmaz/app-store-screenshots
 ```
 
 Then paste this into your agent:
@@ -35,7 +35,7 @@ Example screenshots generated with this skill were accepted for [Bloom Coffee Sh
 - Keeps older projects safe with isolated-screen export mode until you opt into connected crops
 - Saves every deck to `app-store-screenshots.json`, so the project is git-trackable and resumable
 - Uploads picked screenshots into `public/screenshots/uploaded/<hash>.png`
-- Supports iPhone, iPhone Duo (outer and inner displays, portrait and landscape), iPad, Apple Vision Pro, Apple TV, Apple Watch, CarPlay, Mac, Android phone, Android tablet, and Play Store feature graphic decks
+- Supports iPhone and iPad (portrait and landscape), iPhone Duo (outer and inner displays, portrait and landscape), Apple Vision Pro, Apple TV, Apple Watch, CarPlay, Mac, Android phone, Android tablet, and Play Store feature graphic decks
 - Makes App Store creative assets for the product page header and search results (one universal 5244 x 2950 asset, or separate header and search assets)
 - Exports exact PNG bundles for all required App Store, Mac App Store, and Google Play sizes
 - Supports locales, RTL-aware copy/layout guidance, reusable themes, and in-place project migration
@@ -70,19 +70,19 @@ Tip: when capturing source iPhone screenshots, the 6.1-inch simulator is usually
 ### Using npx skills
 
 ```bash
-npx skills add ParthJadhav/app-store-screenshots
+npx skills add bertugyilmaz/app-store-screenshots
 ```
 
 Install globally:
 
 ```bash
-npx skills add ParthJadhav/app-store-screenshots -g
+npx skills add bertugyilmaz/app-store-screenshots -g
 ```
 
 Install for a specific agent:
 
 ```bash
-npx skills add ParthJadhav/app-store-screenshots -a claude-code
+npx skills add bertugyilmaz/app-store-screenshots -a claude-code
 ```
 
 This works with Claude Code, Cursor, Windsurf, OpenCode, Codex, and other agents supported by [`skills`](https://github.com/vercel-labs/skills).
@@ -92,7 +92,7 @@ This works with Claude Code, Cursor, Windsurf, OpenCode, Codex, and other agents
 If you followed the earlier instructions, which cloned straight into `~/.claude/skills/app-store-screenshots`, delete that folder first. Otherwise `ln -s` silently puts the link inside it.
 
 ```bash
-git clone https://github.com/ParthJadhav/app-store-screenshots ~/app-store-screenshots
+git clone https://github.com/bertugyilmaz/app-store-screenshots ~/app-store-screenshots
 mkdir -p ~/.claude/skills
 ln -s ~/app-store-screenshots/skills/app-store-screenshots ~/.claude/skills/app-store-screenshots
 ```
@@ -230,6 +230,8 @@ Uploaded files are saved under `public/screenshots/uploaded/`, and the canonical
 | iPhone 6.1" | 1125 x 2436 |
 | iPad 13" | 2064 x 2752 |
 | iPad Pro 12.9" | 2048 x 2732 |
+| iPhone landscape | 2868 x 1320, 2778 x 1284, 2622 x 1206, 2436 x 1125 |
+| iPad landscape | 2752 x 2064, 2732 x 2048 |
 | Apple TV | 3840 x 2160, 1920 x 1080 |
 | Apple Watch Ultra | 422 x 514, 410 x 502 |
 | Apple Watch Series 10 | 416 x 496 |
@@ -241,6 +243,8 @@ Uploaded files are saved under `public/screenshots/uploaded/`, and the canonical
 | iPhone Duo inner display | 2007 x 2853 portrait, 2853 x 2007 landscape |
 
 App Store Connect has no CarPlay screenshot slot: CarPlay shots are uploaded into the iPhone slot, so the CarPlay deck exports landscape iPhone sizes with a head-unit frame.
+
+For landscape apps such as games, pick **iPhone** or **iPad** and set **Orientation** to **Landscape**. Each orientation is its own deck, so the portrait composition is never rewritten. The capture stays upright inside the device's bezel turned on its side, the copy stays horizontal, and exports go to `ios/iphone-landscape/` and `ios/ipad-landscape/`. See the [template README](skills/app-store-screenshots/template/README.md#landscape-iphone-and-ipad).
 
 Each iPhone Duo display and orientation has its own deck, so portrait and landscape keep independent compositions. Landscape decks make the device the hero under a one-line headline, and **Folded + open** pairs the closed phone with the opened one. [`iphone-duo.md`](skills/app-store-screenshots/iphone-duo.md) has the design research and the rules the skill follows: the displays, what real Duo captures look like, and what the first published sets do. Use real captures from each display: a capture from another display is letterboxed, never cropped or stretched, and the editor says so. Apple's product bezels from [Apple Design Resources](https://developer.apple.com/design/resources/) ship in the template's `public/frames/`, so iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo are drawn in Apple's own frames. The editor measures each frame's screen cutout. Swap a file for another finish from Apple's pack. Apple licenses the bezels for mock-ups of apps for Apple platforms only. See the [template README](skills/app-store-screenshots/template/README.md#iphone-duo) for the file names.
 

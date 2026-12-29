@@ -23,7 +23,7 @@ bun dev       # http://localhost:3000
 - **Light and dark editor** — the editor follows the system appearance, or stays light or dark (toolbar **More** menu). This never changes the screenshots.
 - **Device frames** (`src/components/editor/device-frames.tsx`) — iPhone (PNG mockup), iPhone Duo outer and inner displays (a drawn frame), iPad, Apple TV, Apple Watch, CarPlay head unit, Mac window, Android phone, Android tablet (portrait + landscape), feature graphic. Apple's own bezels in `public/frames/` (bundled) replace the built-in iPhone, iPad, Apple Watch, Apple TV, Mac and iPhone Duo frames (see Real bezels).
 - **Auto-save (git-trackable)** — every change is persisted within ~600ms to **`app-store-screenshots.json`** at the project root (via `/api/project`) **and** mirrored to `localStorage` as an instant-paint cache. Commit `app-store-screenshots.json` and you can `git clone` to another machine and resume exactly where you left off.
-- **Multi-device decks** — iOS (iPhone, iPad, iPhone Duo outer/inner in portrait and landscape, Apple TV, Apple Watch, CarPlay, App Store creative assets), Mac, and Android decks live side by side; switching the platform tab keeps each tab's last device.
+- **Multi-device decks** — iOS (iPhone and iPad in portrait and landscape, iPhone Duo outer/inner in portrait and landscape, Apple TV, Apple Watch, CarPlay, App Store creative assets), Mac, and Android decks live side by side; switching the platform tab keeps each tab's last device.
 - **One-click export** — bulk PNG export at any required App Store / Play Store resolution using `html-to-image`; each PNG is rendered from the current connected or isolated deck mode. The arrow beside **Export bundle** exports just the selected screen, or every device you've worked on in one zip.
 - **Project migration** — older `app-store-screenshots.json` files are migrated on load. Existing per-slide transforms remain valid, and connected crops become available without rewriting the deck by hand.
 - **Legacy-safe mode** — pre-v2 projects opened directly in the editor start in isolated-screen mode first, then can opt into connected crops with the toolbar's Connected/Isolated control. Skill-run in-place migrations keep legacy decks isolated unless the project had already explicitly opted into connected canvas.
@@ -67,6 +67,21 @@ Each screen is rendered once per locale at canvas resolution (`src/lib/export-re
 
 CarPlay has no App Store Connect slot of its own: the CarPlay deck is a head-unit frame on a landscape iPhone canvas and exports landscape iPhone sizes for upload into the iPhone slot.
 
+### Landscape iPhone and iPad
+
+For games, video and drawing apps, pick **iPhone** or **iPad** and set **Orientation** to **Landscape**. Every iPhone and iPad slot in App Store Connect accepts both orientations, so the landscape decks export the same sizes turned on their side:
+
+| Target | Portrait | Landscape |
+|--------|----------|-----------|
+| iPhone | 1320 × 2868, 1284 × 2778, 1206 × 2622, 1125 × 2436 | 2868 × 1320, 2778 × 1284, 2622 × 1206, 2436 × 1125 |
+| iPad | 2064 × 2752, 2048 × 2732 | 2752 × 2064, 2732 × 2048 |
+
+- Each orientation is its own deck (`iphone` and `iphone-landscape`, `ipad` and `ipad-landscape` in `slidesByDevice`), like iPhone Duo. Turning opens the other deck and never rewrites a portrait composition; projects saved before this keep their portrait decks untouched. ZIPs go to `ios/iphone-landscape/<WxH>/<locale>/` and `ios/ipad-landscape/<WxH>/<locale>/`, apart from portrait and CarPlay.
+- Moving between iPhone, iPad and iPhone Duo keeps the orientation you are working in.
+- The canvas is landscape, and the device is drawn in its bezel turned on its side (`iphone-landscape.png` / `ipad-landscape.png` when you add them, otherwise the portrait bezel turned). The capture is never turned: a landscape capture shows upright, and copy stays horizontal.
+- The device is contained: it is never cut off by the canvas edge, and default placements keep it clear of the caption.
+- A capture that isn't landscape is letterboxed, never cropped or stretched, and both the inspector and the export warning say so.
+
 ### iPhone Duo
 
 The iOS device menu has **iPhone Duo outer** and **iPhone Duo inner**; the **Orientation** menu switches each between portrait and landscape. App Store Connect lists exactly one size per display and orientation, and each export is that size only:
@@ -103,6 +118,8 @@ On a real capture the outer display's status and controls sit on a rail below th
 |------|--------|-------------------------------------|
 | `iphone-portrait.png` | iPhone, and the iPhone in App Store creatives | iPhone 18 → iPhone 18 Pro Max, Black, Portrait (1320 × 2868) |
 | `ipad-portrait.png` | iPad | iPad Pro (M5) → 13", Space Black, Portrait (2064 × 2752) |
+| `iphone-landscape.png` (optional, not bundled) | iPhone landscape | iPhone 18 Pro Max, Landscape (2868 × 1320); without it the portrait file is turned |
+| `ipad-landscape.png` (optional, not bundled) | iPad landscape | iPad Pro (M5) 13", Landscape (2752 × 2064); without it the portrait file is turned |
 | `watch.png` | Apple Watch | Apple Watch Ultra 3 → Black + Ocean Band Black (422 × 514) |
 | `tv.png` | Apple TV | Apple TV → Apple TV - 4K (3840 × 2160) |
 | `mac.png` | Mac | MacBook Air M5 → 15-inch Midnight (2880 × 1864) |
@@ -118,7 +135,7 @@ Any finish or band works as a replacement. Each file listed has a screen cutout 
 - Reload the editor after adding or replacing a file.
 - A file whose centre isn't transparent is reported in a toast and skipped.
 - Like fastlane frameit's frames, the bezels are bundled so every project gets real frames out of the box.
-- Without a file, iPhone Duo uses a drawn frame whose screen has the exact capture aspect, and every other device keeps its built-in frame.
+- Without a file, iPhone Duo uses a drawn frame whose screen has the exact capture aspect, landscape iPhone turns the built-in mockup and landscape iPad uses a drawn frame, and every other device keeps its built-in frame.
 - CarPlay and Android always use built-in frames: Apple publishes no head-unit bezel, and the licence doesn't cover other platforms.
 
 ### App Store creative assets
@@ -248,7 +265,7 @@ These routes are for a local editor running in one server process. They have no 
 
 Uploads are written atomically. Project and font upload requests time out after 15 seconds in the editor; image preloads after 10 seconds. An image upload gets 15 seconds plus the time its size needs at 50 KB/s, and a dropped connection is retried for about a minute. Export also stops with a retryable error if font loading takes longer than 15 seconds. Failed preloads can be retried on export, and failed or stalled PNG workers finish through the inline encoder.
 
-- `GET /api/frames` returns `{ ok, frames, errors }`: each Apple bezel found in `public/frames/` with its measured screen cutout, and any file that couldn't be used. `/frames/[filename]` serves only the nine file names in the Real bezels table.
+- `GET /api/frames` returns `{ ok, frames, errors }`: each Apple bezel found in `public/frames/` with its measured screen cutout, and any file that couldn't be used. `/frames/[filename]` serves only the eleven file names in the Real bezels table.
 
 The `/screenshots/uploaded/[filename]` and `/fonts/imported/[filename]` routes serve uploads created after server startup, including with `next start`. They accept only the generated hash filenames and supported extensions, preserving the same asset URLs and on-disk locations as the dev server.
 

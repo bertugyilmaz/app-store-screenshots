@@ -7,7 +7,9 @@ const PROJECT_FILE = 'app-store-screenshots.json';
 const DEFAULT_LOCALE = 'en';
 const DEVICE_KEYS = [
   'iphone',
+  'iphone-landscape',
   'ipad',
+  'ipad-landscape',
   'duo-outer',
   'duo-outer-landscape',
   'duo-inner',

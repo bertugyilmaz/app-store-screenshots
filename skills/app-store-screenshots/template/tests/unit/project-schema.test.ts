@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PROJECT_SCHEMA_VERSION } from "../../src/lib/constants";
 import { DEFAULT_PROJECT } from "../../src/lib/defaults";
+import { ALL_DEVICES } from "../../src/lib/devices";
 import { withLocale, withoutLocale } from "../../src/lib/deck";
 import { archiveRetiredDecks, normalizeProject, openProject, projectValidationError, withoutStarterDecks } from "../../src/lib/project-schema";
 import type { Device, ProjectState, Slide } from "../../src/lib/types";
@@ -211,7 +212,7 @@ describe("openProject", () => {
   ])("has nothing to write back for a current file with %s", (_name, file) => {
     const { state, upgrade } = openProject(clone(file));
     expect(upgrade).toBeNull();
-    expect(Object.keys(state.slidesByDevice)).toHaveLength(18);
+    expect(Object.keys(state.slidesByDevice)).toHaveLength(ALL_DEVICES.length);
   });
 
   it("upgrades an older file with the decks it had, no more and no fewer", () => {
@@ -276,7 +277,7 @@ describe("withoutStarterDecks", () => {
     const german = withoutLocale(withLocale(DEFAULT_PROJECT, "de"), "en");
     expect(reload(german)).toEqual(["iphone"]);
     // Loading would write it in another language than these projects have it in, so those decks stay.
-    expect(reload({ ...DEFAULT_PROJECT, locales: ["de"], locale: "de" })).toHaveLength(18);
-    expect(reload(withLocale(german, "en"))).toHaveLength(18);
+    expect(reload({ ...DEFAULT_PROJECT, locales: ["de"], locale: "de" })).toHaveLength(ALL_DEVICES.length);
+    expect(reload(withLocale(german, "en"))).toHaveLength(ALL_DEVICES.length);
   });
 });

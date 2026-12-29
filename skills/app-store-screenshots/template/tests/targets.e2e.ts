@@ -187,6 +187,8 @@ test('a tablet keeps its orientation while other devices are open', { timeout: 2
 });
 
 const NEW_DECKS: Record<string, [string, string]> = {
+  'iphone-landscape': ['iPhone', 'Made for\nthe wide view.'],
+  'ipad-landscape': ['iPad', 'Made for\nthe big screen.'],
   'visionos': ['Apple Vision Pro', 'A wider\nperspective.'],
   'duo-outer': ['iPhone Duo outer', 'Everything,\none hand.'],
   'duo-outer-landscape': ['iPhone Duo outer', 'Made for the wide view.'],
@@ -204,7 +206,7 @@ test('legacy v2 projects show the new decks and save only the ones in use', asyn
   await expect(screen.getByRole('textbox', 'Headline')).toHaveValue('Legacy');
   await screen.getByRole('textbox', 'App name').fill('Legacy migrated');
   await eventually(async () => {
-    await expect(store.state.schemaVersion).toBe(3);
+    await expect(store.state.schemaVersion).toBe(4);
     const [kept] = store.state.slidesByDevice.iphone;
     await expect([kept.id, kept.layout, kept.headline, kept.transforms]).toEqual(['Legacy', 'hero', { en: 'Legacy' }, legacy.slidesByDevice.iphone[0].transforms]);
     await expect(Object.keys(store.state.slidesByDevice)).toEqual(['iphone']);
@@ -214,7 +216,7 @@ test('legacy v2 projects show the new decks and save only the ones in use', asyn
   for (const [device, [name, copy]] of Object.entries(NEW_DECKS)) {
     await screen.getByRole('combobox', 'Device', { exact: true }).tap();
     await screen.getByRole('option', name, { exact: true }).tap();
-    if (device.startsWith('duo-')) {
+    if (device.startsWith('duo-') || device.endsWith('-landscape')) {
       await screen.getByRole('combobox', 'Orientation', { exact: true }).tap();
       await screen.getByRole('option', device.endsWith('-landscape') ? 'Landscape' : 'Portrait', { exact: true }).tap();
     }

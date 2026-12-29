@@ -312,7 +312,7 @@ function checkScreenshots(plan: DeckExport[]) {
   const details = [
     reusedBack ? `${plural(reusedBack, "two-device screen")} will reuse the primary screenshot in back.` : null,
     mismatched
-      ? `${plural(mismatched, "screen")} use${mismatched === 1 ? "s" : ""} a capture that doesn't match its iPhone Duo display, so it is letterboxed. Capture on that display.`
+      ? `${plural(mismatched, "screen")} use${mismatched === 1 ? "s" : ""} a capture that doesn't match its display (an iPhone Duo display, or a landscape iPhone or iPad), so it is letterboxed, not cropped or stretched. Capture on that display.`
       : null,
   ].filter(Boolean);
   toast.warning(reusedBack ? "Export includes placeholder screenshots" : "Check these screenshots", {

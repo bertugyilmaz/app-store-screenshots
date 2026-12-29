@@ -6,15 +6,19 @@
 // licenses them for mock-ups of apps for Apple platforms. /api/frames measures
 // each PNG's transparent screen cutout and the editor draws the screenshot under
 // the real bezel. Without a file, iPhone Duo uses a drawn frame whose screen has
-// the exact capture aspect, and every other device keeps its built-in frame.
+// the exact capture aspect, landscape iPhone and iPad turn their portrait frame,
+// and every other device keeps its built-in frame.
 // Android and CarPlay never use Apple bezels.
-import { DEVICES, duoCompanion, duoDisplay, isDuoDevice, type DuoDevice } from "./devices";
+import { DEVICES, duoCompanion, duoDisplay, isDuoDevice, isTurnedDevice, type DuoDevice, type TurnedDevice } from "./devices";
 import type { Device, Orientation } from "./types";
 
 /** File names (without .png) looked for in public/frames/. */
 export const FRAME_FILES = [
   "iphone-portrait",
   "ipad-portrait",
+  // Optional: without them the portrait bezels are turned for the landscape decks.
+  "iphone-landscape",
+  "ipad-landscape",
   "watch",
   "tv",
   "mac",
@@ -88,6 +92,14 @@ type BuiltInFrame = {
 
 const PHONE_FIT: Fit = { height: 0.72, clamp: 0.84, smallClamp: 0.66 };
 
+// Landscape iPhone and iPad are contained and height-bound like CarPlay and
+// Mac: the turned device clears a two-line caption above or below it, and
+// "Two devices" fits both sideways devices inside the canvas.
+const TURNED_FIT: Record<TurnedDevice, Fit> = {
+  "iphone-landscape": { height: 0.58, clamp: 0.86, smallClamp: 0.5 },
+  "ipad-landscape": { height: 0.58, clamp: 0.6, smallClamp: 0.5 },
+};
+
 // Creatives lay out inside their safe area (see lib/layouts.ts), so these
 // fractions are of the safe area, not the canvas. They show an iPhone.
 const CREATIVE_FRAME: BuiltInFrame = {
@@ -104,7 +116,9 @@ const TABLET_FRAME: Record<Orientation, BuiltInFrame> = {
   landscape: { aspect: FRAME_ASPECT.tabletLandscape, fit: { height: 0.58, clamp: 0.58, smallClamp: 0.5 } },
 };
 
-const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<Orientation, BuiltInFrame>> = {
+type PlainDevice = Exclude<Device, DuoDevice | TurnedDevice>;
+
+const BUILT_IN_FRAMES: Record<PlainDevice, BuiltInFrame | Record<Orientation, BuiltInFrame>> = {
   iphone: { aspect: FRAME_ASPECT.iphone, fit: PHONE_FIT, image: MOCKUP_SRC, bezel: "iphone-portrait" },
   ipad: { aspect: FRAME_ASPECT.ipad, fit: { height: 0.72, clamp: 0.75, smallClamp: 0.6 }, bezel: "ipad-portrait" },
   // Clamped low so a 16:9 device clears the 0.28-height caption block on a 16:9 canvas.
@@ -133,9 +147,14 @@ const BUILT_IN_FRAMES: Record<Exclude<Device, DuoDevice>, BuiltInFrame | Record<
   "creative-search": CREATIVE_FRAME,
 };
 
-function builtInFrame(device: Exclude<Device, DuoDevice>, orientation: Orientation): BuiltInFrame {
+function builtInFrame(device: PlainDevice, orientation: Orientation): BuiltInFrame {
   const frame = BUILT_IN_FRAMES[device];
   return "aspect" in frame ? frame : frame[orientation];
+}
+
+/** Devices with a built-in frame. iPhone Duo and the turned iPhone and iPad always have a bezel geometry instead. */
+function plain(device: Device): device is PlainDevice {
+  return !isDuoDevice(device) && !isTurnedDevice(device);
 }
 
 // Sized from the Duo frame's real aspect, so the squarer inner display gets a
@@ -168,6 +187,10 @@ export function frameLayout(device: Device, orientation: Orientation): FrameLayo
     const { aspect } = duoGeometry(device);
     return fitted(aspect, aspect, DUO_FIT[aspect > 1 ? "landscape" : "portrait"]);
   }
+  if (isTurnedDevice(device)) {
+    const { aspect } = turnedGeometry(device);
+    return fitted(aspect, aspect, TURNED_FIT[device]);
+  }
   const frame = builtInFrame(device, orientation);
   const bezel = bezelGeometry(device);
   if (bezel) return fitted(bezel.aspect, bezel.aspect, frame.bezelFit ?? frame.fit);
@@ -186,7 +209,7 @@ const DUO_FIT_TOLERANCE = 0.005;
 
 /** Whether captures on `device` are anchored to the top of its screen and cropped rather than letterboxed. */
 export function fillsFromTop(device: Device): boolean {
-  return !isDuoDevice(device) && !!builtInFrame(device, "portrait").fillFromTop;
+  return plain(device) && !!builtInFrame(device, "portrait").fillFromTop;
 }
 
 /** Whether a capture of `size` fills `device`'s screen (`screenAspect`) without letterboxing. */
@@ -251,17 +274,19 @@ export function frameAssetPaths(device: Device, orientation: Orientation): strin
   return devices.flatMap((d) => {
     const bezel = bezelGeometry(d);
     if (bezel) return bezel.image ? [bezel.image.src] : [];
-    const image = isDuoDevice(d) ? undefined : builtInFrame(d, orientation).image;
+    const image = plain(d) ? builtInFrame(d, orientation).image : undefined;
     return image ? [image] : [];
   });
 }
 
 /**
  * Frame geometry for a device drawn under an Apple bezel: always for iPhone Duo
- * (measured or drawn), otherwise only when the user has added that bezel.
+ * and the landscape iPhone and iPad (measured or a stand-in), otherwise only
+ * when the user has added that bezel.
  */
 export function bezelGeometry(device: Device): FrameGeometry | null {
   if (isDuoDevice(device)) return duoGeometry(device);
+  if (isTurnedDevice(device)) return turnedGeometry(device);
   const file = builtInFrame(device, "portrait").bezel;
   const frame = file && measured[file];
   return frame ? fromMeasured(frame, false, "none") : null;
@@ -277,7 +302,40 @@ export function duoGeometry(device: DuoDevice): FrameGeometry {
   if (turned) return fromMeasured(turned, true, camera);
   // Without a bezel the screen has exactly the capture's aspect.
   const { w, h } = DEVICES[device].canvas;
-  return drawnGeometry(w / h, inner, camera);
+  return drawnGeometry(w / h, inner ? 0.07 : 0.1, camera);
+}
+
+// public/mockup.png, the built-in iPhone frame, measured like a bezel.
+const MOCKUP_FRAME: MeasuredFrame = {
+  src: MOCKUP_SRC,
+  width: 1022,
+  height: 2082,
+  screen: { x: 52, y: 46, w: 918, h: 1990 },
+  radius: 126,
+};
+
+// A landscape bezel the user added wins; otherwise the portrait bezel is turned
+// counter-clockwise, the way the phone is held for a landscape-left capture.
+// The capture itself is never turned: a landscape capture is drawn upright.
+const TURNED_SOURCES: Record<TurnedDevice, { file: FrameFile; rotateFrom: FrameFile; standIn: () => FrameGeometry }> = {
+  "iphone-landscape": {
+    file: "iphone-landscape",
+    rotateFrom: "iphone-portrait",
+    standIn: () => fromMeasured(MOCKUP_FRAME, true, "none"),
+  },
+  "ipad-landscape": {
+    file: "ipad-landscape",
+    rotateFrom: "ipad-portrait",
+    standIn: () => drawnGeometry(DEVICES["ipad-landscape"].canvas.w / DEVICES["ipad-landscape"].canvas.h, 0.04, "none"),
+  },
+};
+
+export function turnedGeometry(device: TurnedDevice): FrameGeometry {
+  const { file, rotateFrom, standIn } = TURNED_SOURCES[device];
+  const direct = measured[file];
+  if (direct) return fromMeasured(direct, false, "none");
+  const portrait = measured[rotateFrom];
+  return portrait ? fromMeasured(portrait, true, "none") : standIn();
 }
 
 function fromMeasured(frame: MeasuredFrame, rotate: boolean, camera: FrameGeometry["camera"]): FrameGeometry {
@@ -313,15 +371,16 @@ function cornerClip(radii: [number, number, number, number], rotate: boolean, w:
   return `${xs} / ${ys}`;
 }
 
-// Drawn stand-in: an even bezel around a screen of exactly the capture aspect.
-function drawnGeometry(screenAspect: number, inner: boolean, camera: FrameGeometry["camera"]): FrameGeometry {
+// Drawn stand-in: an even bezel around a screen of exactly the capture aspect,
+// with corners `corner` of the screen's shorter side.
+function drawnGeometry(screenAspect: number, corner: number, camera: FrameGeometry["camera"]): FrameGeometry {
   const sw = screenAspect;
   const sh = 1;
   const short = Math.min(sw, sh);
   const bezel = short * 0.028;
   const fw = sw + bezel * 2;
   const fh = sh + bezel * 2;
-  const r = short * (inner ? 0.07 : 0.1);
+  const r = short * corner;
   return {
     aspect: fw / fh,
     screen: { L: (bezel / fw) * 100, T: (bezel / fh) * 100, W: (sw / fw) * 100, H: (sh / fh) * 100 },

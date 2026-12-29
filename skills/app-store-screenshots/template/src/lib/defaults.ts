@@ -76,6 +76,26 @@ function ipadStarter(): Slide[] {
   ];
 }
 
+// Landscape iPhone and iPad (games, video, drawing): the turned device is the
+// hero and the copy stays upright above, below or beside it.
+function iphoneLandscapeStarter(): Slide[] {
+  return [
+    { id: nid(), layout: "hero", label: en("MEET YOUR APP"), headline: en("Made for\nthe wide view."), screenshot: "" },
+    { id: nid(), layout: "split-landscape", label: en("FEATURE 01"), headline: en("One idea\nper screen."), screenshot: "" },
+    { id: nid(), layout: "device-top", label: en("FEATURE 02"), headline: en("Flip the contrast."), screenshot: "", inverted: true },
+    { id: nid(), layout: "two-devices", label: en("FEATURE 03"), headline: en("Show two moments."), screenshot: "", screenshotSecondary: "" },
+    { id: nid(), layout: "no-device", label: en("MORE"), headline: en("And so\nmuch more."), screenshot: "" },
+  ];
+}
+
+function ipadLandscapeStarter(): Slide[] {
+  return [
+    { id: nid(), layout: "hero", label: en("MEET YOUR APP"), headline: en("Made for\nthe big screen."), screenshot: "" },
+    { id: nid(), layout: "split-landscape", label: en("FEATURE 01"), headline: en("Wide canvas,\nbigger ideas."), screenshot: "" },
+    { id: nid(), layout: "device-top", label: en("FEATURE 02"), headline: en("Always within reach."), screenshot: "", inverted: true },
+  ];
+}
+
 function tvStarter(): Slide[] {
   return [
     { id: nid(), layout: "hero", label: en("MEET YOUR APP"), headline: en("Made for\nthe living room."), screenshot: "" },
@@ -210,8 +230,10 @@ export const DEFAULT_PROJECT: ProjectState = {
   appIcon: "",
   slidesByDevice: {
     iphone: makeStarterSlides(),
+    "iphone-landscape": iphoneLandscapeStarter(),
     android: makeStarterSlides(),
     ipad: ipadStarter(),
+    "ipad-landscape": ipadLandscapeStarter(),
     tvos: tvStarter(),
     visionos: [
       { id: nid(), layout: "split-landscape", label: en("IN YOUR SPACE"), headline: en("A wider\nperspective."), screenshot: "" },

@@ -303,6 +303,7 @@ export function hasTheme(themeId: string | undefined): boolean {
 }
 
 export const STORAGE_KEY = "app-store-screenshots:project:v1";
-// v3 adds the iPhone Duo and App Store creative decks. Older editors reject
-// a v3 project instead of loading decks they cannot render.
-export const PROJECT_SCHEMA_VERSION = 3;
+// v3 adds the iPhone Duo and App Store creative decks; v4 the landscape
+// iPhone and iPad decks. Older editors reject a newer project instead of
+// loading decks they cannot render.
+export const PROJECT_SCHEMA_VERSION = 4;

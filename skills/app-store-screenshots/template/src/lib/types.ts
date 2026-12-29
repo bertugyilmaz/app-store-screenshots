@@ -1,6 +1,9 @@
 export type Device =
   | "iphone"
+  // Standard iPhone and iPad in landscape: their own decks, like iPhone Duo.
+  | "iphone-landscape"
   | "ipad"
+  | "ipad-landscape"
   // iPhone Duo's two displays. Each orientation is its own target with its own
   // deck, so turning the device never rewrites a composed placement.
   | "duo-outer"

@@ -6,6 +6,8 @@ type Box = { x: number; y: number; w: number; h: number };
 
 export type DuoDevice = Extract<Device, `duo-${string}`>;
 export type CreativeDevice = Extract<Device, `creative-${string}`>;
+/** Standard iPhone and iPad in landscape. */
+export type TurnedDevice = "iphone-landscape" | "ipad-landscape";
 
 type DeviceSpec = {
   label: string;
@@ -36,6 +38,17 @@ const IPHONE_SIZES: ExportSize[] = [
   { label: '6.1"', w: 1125, h: 2436 },
 ];
 
+const IPAD_SIZES: ExportSize[] = [
+  { label: '13" iPad', w: 2064, h: 2752 },
+  { label: '12.9" iPad Pro', w: 2048, h: 2732 },
+];
+
+/** The same App Store Connect slots turned on their side: every iPhone and iPad slot accepts both orientations. */
+const turned = (sizes: ExportSize[]): ExportSize[] => sizes.map((s) => ({ label: `${s.label} landscape`, w: s.h, h: s.w }));
+
+const IPHONE_PAIR: Record<Orientation, Device> = { portrait: "iphone", landscape: "iphone-landscape" };
+const IPAD_PAIR: Record<Orientation, Device> = { portrait: "ipad", landscape: "ipad-landscape" };
+
 // "Art Safe Area" layer of Apple's static creative asset templates, measured in
 // canvas pixels from the Photoshop files linked on developer.apple.com/app-store/
 // asset-best-practices (downloaded 7 Oct 2026). Keep focal art and copy inside.
@@ -63,15 +76,27 @@ const creative = (
 export const DEVICES: Record<Device, DeviceSpec> = {
   iphone: {
     label: "iPhone", platform: "ios", canvas: { w: 1320, h: 2868 }, exportSizes: IPHONE_SIZES,
+    orientations: IPHONE_PAIR,
     newSlideLayout: "device-bottom", rearrangeable: true, contained: false,
   },
+  // Landscape iPhone and iPad (games, video, drawing apps) are decks of their
+  // own, like iPhone Duo: turning never rewrites the portrait composition.
+  // The device is contained, because a sideways phone cut off by the canvas
+  // edge reads as cropped, and the copy stays upright above or beside it.
+  "iphone-landscape": {
+    label: "iPhone (landscape)", platform: "ios", canvas: { w: 2868, h: 1320 }, exportSizes: turned(IPHONE_SIZES),
+    orientations: IPHONE_PAIR,
+    newSlideLayout: "split-landscape", rearrangeable: false, contained: true,
+  },
   ipad: {
-    label: "iPad", platform: "ios", canvas: { w: 2064, h: 2752 },
-    exportSizes: [
-      { label: '13" iPad', w: 2064, h: 2752 },
-      { label: '12.9" iPad Pro', w: 2048, h: 2732 },
-    ],
+    label: "iPad", platform: "ios", canvas: { w: 2064, h: 2752 }, exportSizes: IPAD_SIZES,
+    orientations: IPAD_PAIR,
     newSlideLayout: "device-bottom", rearrangeable: true, contained: false,
+  },
+  "ipad-landscape": {
+    label: "iPad (landscape)", platform: "ios", canvas: { w: 2752, h: 2064 }, exportSizes: turned(IPAD_SIZES),
+    orientations: IPAD_PAIR,
+    newSlideLayout: "split-landscape", rearrangeable: false, contained: true,
   },
   // iPhone Duo, exactly as App Store Connect lists them (checked 7 Oct 2026):
   // one size per display and orientation. The displays are not scalings of each
@@ -145,7 +170,7 @@ export const DEVICES: Record<Device, DeviceSpec> = {
   // iPhone slot accepts both orientations).
   carplay: {
     label: "CarPlay (iPhone slot)", platform: "ios", canvas: { w: 2868, h: 1320 },
-    exportSizes: IPHONE_SIZES.map((s) => ({ label: `${s.label} landscape`, w: s.h, h: s.w })),
+    exportSizes: turned(IPHONE_SIZES),
     newSlideLayout: "device-bottom", rearrangeable: false, contained: true,
   },
   // App Store creative assets, the size of Apple's own templates. One universal
@@ -226,6 +251,11 @@ export function isCreative(device: Device): device is CreativeDevice {
 
 export function creativeSpec(device: CreativeDevice) {
   return DEVICES[device].creative!;
+}
+
+/** A standard iPhone or iPad turned to landscape: its own deck, drawn in the portrait device's turned frame. */
+export function isTurnedDevice(device: Device): device is TurnedDevice {
+  return !isDuoDevice(device) && DEVICES[device].orientations?.landscape === device;
 }
 
 export function duoCompanion(device: DuoDevice): DuoDevice {
